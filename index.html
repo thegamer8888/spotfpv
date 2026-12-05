@@ -187,7 +187,11 @@ label.f{display:block;font-size:12.5px;font-weight:700;color:var(--mute);margin:
 .lg:last-child{border-bottom:0}
 .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
 .stats3 div{background:var(--card);border-radius:14px;padding:10px;text-align:center;box-shadow:var(--shadow2)}
-.stats3 b{display:block;font-size:20px}.stats3 small{color:var(--mute);font-size:11.5px}
+.stats3 b{display:block;font-size:20px}
+.pl{padding:12px 14px;border-radius:14px;background:var(--card);margin:8px 0;box-shadow:var(--shadow2)}
+.pl .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.pl b{font-size:15px}.pl .d{font-size:13px;color:var(--mute);margin-top:3px}
+.pl .a{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.pl .a .btn{padding:7px 11px;font-size:13px}.stats3 small{color:var(--mute);font-size:11.5px}
 .nb{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:var(--bad);color:#fff;font:700 10.5px/17px system-ui;text-align:center;padding:0 4px;font-style:normal;display:none}
 .news{padding:12px 14px;border-radius:14px;background:var(--card);margin:8px 0;box-shadow:var(--shadow2)}
 .news.new{border-left:4px solid var(--brand)}
@@ -485,6 +489,7 @@ details.sec summary .i{color:var(--mute)}
         <button class="ctxc" id="ctxReload"><svg class="i " width="16" height="16"><use href="#i-refresh"/></svg> <span>Actualizar</span></button>
         <button class="ctxc" id="ctxGood"><svg class="i " width="16" height="16"><use href="#i-filter"/></svg> <span>Todos</span></button>
       </div>
+      <button class="btn ghost block" id="pilotsBtn" style="margin:6px 0;position:relative">👥 Pilotos cerca<i class="nb" id="pilotsDot" style="left:auto;right:12px;top:10px"></i></button>
       <div id="weekendBox"></div>
       <div id="spotList"></div>
     </div>
@@ -1185,7 +1190,7 @@ async function openSpot(s){
    <div class="gal" id="gal"><div class="ph skel" style="margin:0"></div><div class="ph skel" style="margin:0"></div><div class="ph skel" style="margin:0"></div></div>
    <div class="dtabs"><div class="seg" id="dTabs"><button data-t="res" class="on">Resumen</button><button data-t="nor">Normas</button><button data-t="wx">Tiempo</button><button data-t="plan">Qué hacer</button></div></div>
    <div class="dpane on" id="t-res"><div id="sumBox"><div class="skel" style="height:90px"></div><div class="skel" style="height:220px"></div></div><div id="wikiBox"></div></div>
-   <div class="dpane" id="t-nor"><div id="spotNews"></div><p class="sub" style="margin:0 0 6px">Lo que hay en este punto para tu ${esc(drone.name.split("(")[0].trim())} (${drone.g} g). Toca un texto para leerlo entero.</p><div id="chk"><div class="skel" style="height:200px"></div></div><button class="btn block" id="pmSpot" style="margin-top:12px">${I("file",17)} Preparar permisos para este sitio</button></div>
+   <div class="dpane" id="t-nor"><div id="spotNews"></div><p class="sub" style="margin:0 0 6px">Lo que hay en este punto para tu ${esc(drone.name.split("(")[0].trim())} (${drone.g} g). Toca un texto para leerlo entero.</p><div id="chk"><div class="skel" style="height:200px"></div></div><button class="btn block" id="pmSpot" style="margin-top:12px">${I("file",17)} Preparar permisos para este sitio</button><button class="btn ghost block" id="flyHere" style="margin-top:8px">👥 Avisar de que voy a volar por aquí</button></div>
    <div class="dpane" id="t-wx"><div id="wxBox"></div></div>
    <div class="dpane" id="t-plan"><p class="sub" style="margin:0 0 6px">Para el día que elijas en Tiempo (ahora: <b id="planDay">hoy</b>).</p><div id="recBox"><div class="skel" style="height:120px"></div></div></div>
    ${s.cat==="mine"?`<button class="btn ghost block" id="delMine" style="margin-top:12px">${I("trash",17)} Borrar este spot</button>`:""}
@@ -1196,6 +1201,7 @@ async function openSpot(s){
   $("#dBox").onclick=e=>{const r=e.target.closest(".req");if(r&&!e.target.closest("a"))r.classList.toggle("open")};
   $("#svBtn").onclick=()=>openSV(s.lat,s.lon,false);
   $("#ckBtn").onclick=()=>openChecklist(s);
+  $("#flyHere").onclick=()=>openPilots("new",{lat:s.lat,lon:s.lon,place:(curSpotObj&&curSpotObj.name)||s.name});
   $("#pmSpot").onclick=async()=>{const cc=(lastCheck&&lastCheck.s&&lastCheck.s.id===s.id&&lastCheck.cc)||(await revCountry(s.lat,s.lon)).cc||refCountry;openPermit({cc,lat:s.lat,lon:s.lon,place:(curSpotObj&&curSpotObj.name)||s.name,fromSpot:true})};
   if($("#adjBtn"))$("#adjBtn").onclick=()=>startAim(s.lat,s.lon);
   $("#favBtn").onclick=()=>{if(favs[s.id])delete favs[s.id];else favs[s.id]={lat:s.lat,lon:s.lon,n:(curSpotObj&&curSpotObj.name)||s.name};LS.set("sf_favs",favs);$("#favBtn").innerHTML=`${I("heart",20,favs[s.id]?"fav":"")}${favs[s.id]?"Guardado":"Guardar"}`;renderSpots()};
@@ -2110,6 +2116,112 @@ function openSharedTrip(){if(!sharedTrip)return;const t=sharedTrip;sharedTrip=nu
   if(added.length){LS.set("sf_drones",myDrones);tripU=added;LS.set("sf_trip",tripU);renderDrone()}
   if(t.tp){travelPlace=t.tp;LS.set("sf_tplace",travelPlace);$("#vPlace").value=t.tp.label}
   addOpt(t.cc);renderTravel();showPane("viaje");status(`📨 Ficha compartida: ${cName(t.cc)}${added.length?` con ${added.length} dron${added.length>1?"es":""}`:""}`,4000)}
+
+/* ===================== pilotos cerca (Supabase) ===================== */
+// Datos públicos por diseño: la seguridad la ponen las reglas por fila del servidor (supabase/schema.sql)
+const SUPA={url:"",key:""};
+let sb=null,sbUser=null,pilot=LS.get("sf_pilot",null),plTab="near",plCache={near:[],mine:[],reqIn:[],reqOut:[]},plBlocked=LS.get("sf_pl_block",[]);
+async function sbInit(){
+  if(sb)return sb;if(!SUPA.url||!SUPA.key)throw new Error("noconfig");
+  const {createClient}=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
+  sb=createClient(SUPA.url,SUPA.key,{auth:{persistSession:true,storageKey:"sf_sb_auth"}});
+  let {data}=await sb.auth.getSession();
+  if(!data.session){const r=await sb.auth.signInAnonymously();if(r.error)throw r.error;data=r.data}
+  sbUser=(data.session||data).user;sb.rpc("cleanup_old").then(()=>{},()=>{});return sb;
+}
+const CT={telegram:["Telegram","https://t.me/"],instagram:["Instagram","https://instagram.com/"]};
+const ctLink=c=>{if(!c)return"";const [t,h]=c.split(":");const x=CT[t];const hh=(h||"").replace(/^@/,"");return x?`<a href="${x[1]}${encodeURIComponent(hh)}" target="_blank" rel="noopener">${x[0]}: @${esc(hh)} ↗</a>`:esc(c)};
+const when=c=>{const a=new Date(c.starts_at),b=new Date(c.ends_at),t=d=>d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}),now=new Date();const day=a.toDateString()===now.toDateString()?"hoy":a.toDateString()===new Date(Date.now()+864e5).toDateString()?"mañana":a.toLocaleDateString("es-ES",{weekday:"short",day:"numeric"});return `${a<=now&&b>now?"🟢 volando ahora · hasta "+t(b):day+" "+t(a)+"–"+t(b)}`};
+function plHead(title){return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h1 style="margin:0;font-size:21px">${title}</h1><button class="xbtn" id="plClose" style="position:static">✕</button></div>`}
+function plBind(){$("#plClose").onclick=()=>$("#permit").classList.remove("on")}
+async function openPilots(tab,ctx){
+  $("#permit").classList.add("on");plTab=tab||"near";
+  if(!SUPA.url){$("#pmBox").innerHTML=plHead("👥 Pilotos cerca")+`<div class="card" style="margin-top:10px;line-height:1.5">Esta función necesita su servidor y todavía no está conectado. En cuanto se conecte podrás ver quién va a volar cerca, avisar de que vas tú y pedir el contacto a otros pilotos.</div>`;plBind();return}
+  if(!pilot||!pilot.adult){plSetup(tab,ctx);return}
+  $("#pmBox").innerHTML=plHead("👥 Pilotos cerca")+`<div class="small mute" style="margin-top:8px"><span class="spin"></span> Conectando…</div>`;plBind();
+  try{await sbInit()}catch(e){$("#pmBox").innerHTML=plHead("👥 Pilotos cerca")+`<div class="card" style="margin-top:10px">📡 No pude conectar con el servidor. Prueba otra vez en un momento.</div>`;plBind();return}
+  if(tab==="new"){plNew(ctx);return}
+  await plLoad();plRender();
+}
+function plSetup(tab,ctx){
+  const p=pilot||{},[ct,h]=(p.contact||"telegram:").split(":");
+  $("#pmBox").innerHTML=plHead("👥 Tu ficha de piloto")+`
+  <p class="sub" style="margin:4px 0 8px">Así te verán otros pilotos. No se enseña tu nombre real ni tu ubicación exacta.</p>
+  <label class="f">Apodo</label><input type="text" id="plNick" maxlength="30" value="${esc(p.nick||"")}" placeholder="Ej.: johanfpv">
+  <label class="f">Tu contacto (solo se comparte si aceptas)</label>
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><select id="plCt" style="flex:1"><option value="telegram" ${ct==="telegram"?"selected":""}>Telegram</option><option value="instagram" ${ct==="instagram"?"selected":""}>Instagram</option></select><input type="text" id="plH" maxlength="40" value="${esc(h||"")}" placeholder="@usuario" style="flex:1.4"></div>
+  <div class="card small" style="margin-top:12px;line-height:1.5">🔒 <b>Cómo te protege la app</b><br>· Los demás ven una zona aproximada (unos 2 km), nunca el punto exacto.<br>· Tu Telegram o Instagram solo lo ve quien tú aceptes.<br>· Tus avisos desaparecen solos al terminar (máximo 12 horas).<br>· Puedes ocultar y denunciar a cualquiera.<br>· Para quedar con alguien, mejor en un sitio público y avisando a alguien de confianza.</div>
+  <label class="toggle" style="margin-top:8px;display:flex;gap:10px;align-items:center"><input type="checkbox" id="plAdult" ${p.adult?"checked":""}> <span>Tengo 18 años o más</span></label>
+  <button class="btn block" id="plOk" style="margin-top:12px">Guardar y entrar</button>`;
+  plBind();
+  $("#plOk").onclick=()=>{const nick=$("#plNick").value.trim(),hh=$("#plH").value.trim().replace(/^@/,"");
+    if(nick.length<2){status("Pon un apodo de al menos 2 letras",2500);return}
+    if(!$("#plAdult").checked){status("Esta función es solo para mayores de 18 años",3000);return}
+    pilot={nick,contact:hh?$("#plCt").value+":"+hh:"",adult:true};LS.set("sf_pilot",pilot);openPilots(tab,ctx)};
+}
+async function plLoad(){
+  const c=ref||{lat:40.4,lon:-3.7},d=0.35;// ~35 km
+  const [near,mine,rin,rout]=await Promise.all([
+    sb.from("checkins").select("*").gt("ends_at",new Date().toISOString()).gte("lat",c.lat-d).lte("lat",c.lat+d).gte("lon",c.lon-d*1.4).lte("lon",c.lon+d*1.4).neq("user_id",sbUser.id).order("starts_at").limit(60),
+    sb.from("checkins").select("*").eq("user_id",sbUser.id).gt("ends_at",new Date().toISOString()).order("starts_at"),
+    sb.from("contact_requests").select("*").eq("to_user",sbUser.id).order("created_at",{ascending:false}).limit(40),
+    sb.from("contact_requests").select("*").eq("from_user",sbUser.id).order("created_at",{ascending:false}).limit(40)]);
+  plCache.near=(near.data||[]).filter(x=>!plBlocked.includes(x.user_id)).map(x=>({...x,dist:km(c.lat,c.lon,x.lat,x.lon)})).sort((a,b)=>a.dist-b.dist);
+  plCache.mine=mine.data||[];plCache.reqIn=(rin.data||[]).filter(x=>!plBlocked.includes(x.from_user));plCache.reqOut=rout.data||[];
+  plBadge();
+}
+function plBadge(){const n=plCache.reqIn.filter(x=>x.status==="pending").length+plCache.reqOut.filter(x=>x.status==="accepted"&&!LS.get("sf_pl_seen",[]).includes(x.id)).length;const d=$("#pilotsDot");d.textContent=n;d.style.display=n?"block":"none"}
+function plRender(){
+  const pend=plCache.reqIn.filter(x=>x.status==="pending").length;
+  const tabs=`<div class="seg" id="plTabs" style="margin:10px 0"><button data-t="near" class="${plTab==="near"?"on":""}">Cerca (${plCache.near.length})</button><button data-t="mine" class="${plTab==="mine"?"on":""}">Mis avisos</button><button data-t="req" class="${plTab==="req"?"on":""}">Solicitudes${pend?" 🔴"+pend:""}</button></div>`;
+  let body="";
+  if(plTab==="near")body=`<p class="small mute" style="margin:0 0 4px">Pilotos que han avisado de que van a volar a menos de unos 35 km de ${esc(ref?ref.label.split(",")[0]:"tu zona")}.</p>`+(plCache.near.length?plCache.near.map(x=>{const sent=plCache.reqOut.find(r=>r.checkin_id===x.id);return `<div class="pl" data-id="${x.id}"><div class="h"><b>🧑‍✈️ ${esc(x.nick)}</b><span class="pill p1">~${Math.max(1,Math.round(x.dist))} km</span></div><div class="d">📍 Zona de ${esc(x.area||"—")} · ${when(x)}<br>🚁 ${esc(x.drone||"")}${x.use?" · "+esc(USE_N[x.use]||x.use):""}${x.msg?"<br>💬 "+esc(x.msg):""}</div><div class="a">${sent?`<span class="pill ${sent.status==="accepted"?"p0":sent.status==="rejected"?"p3":"p2"}">${sent.status==="accepted"?"Aceptada":sent.status==="rejected"?"Rechazada":"Solicitud enviada"}</span>`:`<button class="btn" data-a="ask">✋ Pedir contacto</button>`}<button class="btn ghost" data-a="hide">🙈 Ocultar</button><button class="btn ghost" data-a="rep">🚩</button></div></div>`}).join(""):'<div class="card small mute">Ahora mismo nadie ha avisado por esta zona. Avisa tú y te verán los demás.</div>')+`<button class="btn block" id="plNewB" style="margin-top:10px">＋ Voy a volar</button>`;
+  if(plTab==="mine")body=(plCache.mine.length?plCache.mine.map(x=>`<div class="pl" data-id="${x.id}"><div class="h"><b>📍 Zona de ${esc(x.area||"—")}</b></div><div class="d">${when(x)} · 🚁 ${esc(x.drone||"")}${x.msg?"<br>💬 "+esc(x.msg):""}</div><div class="a"><button class="btn ghost" data-a="del">🗑️ Quitar aviso</button></div></div>`).join(""):'<div class="card small mute">No tienes avisos activos.</div>')+`<button class="btn block" id="plNewB" style="margin-top:10px">＋ Voy a volar</button><button class="btn ghost block" id="plEdit" style="margin-top:8px">✏️ Cambiar apodo o contacto</button>`;
+  if(plTab==="req"){
+    const rin=plCache.reqIn.map(x=>`<div class="pl" data-rid="${x.id}"><div class="h"><b>📥 ${esc(x.from_nick)}</b><span class="pill ${x.status==="accepted"?"p0":x.status==="rejected"?"p3":"p2"}">${x.status==="accepted"?"Aceptada":x.status==="rejected"?"Rechazada":"Nueva"}</span></div><div class="d">${x.msg?"💬 "+esc(x.msg):"Quiere contactar contigo."}${x.status==="accepted"&&x.from_contact?"<br>"+ctLink(x.from_contact):""}</div>${x.status==="pending"?`<div class="a"><button class="btn" data-a="acc">✅ Aceptar y compartir mi contacto</button><button class="btn ghost" data-a="rej">Rechazar</button><button class="btn ghost" data-a="repr">🚩</button></div>`:""}</div>`).join("");
+    const rout=plCache.reqOut.map(x=>`<div class="pl"><div class="h"><b>📤 Enviada</b><span class="pill ${x.status==="accepted"?"p0":x.status==="rejected"?"p3":"p2"}">${x.status==="accepted"?"Aceptada":x.status==="rejected"?"Rechazada":"Esperando"}</span></div><div class="d">${x.status==="accepted"?(x.to_contact?"Te ha compartido su contacto: "+ctLink(x.to_contact):"Ha aceptado, pero no ha puesto contacto."):x.msg?"💬 "+esc(x.msg):""}</div></div>`).join("");
+    body=(rin?`<h3>Recibidas</h3>${rin}`:"")+(rout?`<h3>Enviadas</h3>${rout}`:"")||'<div class="card small mute">No tienes solicitudes todavía.</div>';
+    LS.set("sf_pl_seen",plCache.reqOut.filter(x=>x.status==="accepted").map(x=>x.id));
+  }
+  $("#pmBox").innerHTML=plHead("👥 Pilotos cerca")+tabs+body+`<button class="btn ghost block" id="plRef" style="margin-top:10px">🔄 Actualizar</button>`;
+  plBind();plBadge();
+  $("#plTabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;plTab=b.dataset.t;plRender()};
+  $("#plRef").onclick=async()=>{await plLoad();plRender()};
+  if($("#plNewB"))$("#plNewB").onclick=()=>plNew(ref?{lat:ref.lat,lon:ref.lon,place:ref.label.split(",")[0]}:null);
+  if($("#plEdit"))$("#plEdit").onclick=()=>plSetup("mine");
+  $("#pmBox").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>plAction(b.dataset.a,b.closest(".pl")));
+}
+async function plAction(a,card){
+  const id=card.dataset.id,rid=card.dataset.rid;
+  try{
+    if(a==="ask"){const x=plCache.near.find(y=>y.id===id);const msg=prompt(`Mensaje para ${x.nick} (opcional):`,"¡Hola! ¿Volamos juntos?");if(msg===null)return;
+      const share=pilot.contact&&confirm("¿Incluir tu contacto en la solicitud? (solo lo verá si acepta)");
+      const r=await sb.from("contact_requests").insert({checkin_id:id,to_user:x.user_id,from_nick:pilot.nick,msg:msg.slice(0,200),from_contact:share?pilot.contact:null});if(r.error)throw r.error;status("✋ Solicitud enviada",2500)}
+    if(a==="hide"){const x=plCache.near.find(y=>y.id===id);plBlocked.push(x.user_id);LS.set("sf_pl_block",plBlocked)}
+    if(a==="rep"||a==="repr"){const uid=a==="rep"?plCache.near.find(y=>y.id===id).user_id:plCache.reqIn.find(y=>y.id===rid).from_user;const why=prompt("¿Qué ha pasado? (spam, acoso, datos falsos…)");if(why===null)return;await sb.from("reports").insert({target_user:uid,reason:why.slice(0,300)});plBlocked.push(uid);LS.set("sf_pl_block",plBlocked);status("🚩 Denunciado y ocultado",2500)}
+    if(a==="del"){const r=await sb.from("checkins").delete().eq("id",id);if(r.error)throw r.error}
+    if(a==="acc"){if(!pilot.contact&&!confirm("No tienes contacto puesto en tu ficha: aceptarás sin compartir nada. ¿Seguir?"))return;const r=await sb.from("contact_requests").update({status:"accepted",to_contact:pilot.contact||null}).eq("id",rid);if(r.error)throw r.error}
+    if(a==="rej"){const r=await sb.from("contact_requests").update({status:"rejected"}).eq("id",rid);if(r.error)throw r.error}
+  }catch(e){status("😕 "+(e.message||"No se pudo"),3500)}
+  await plLoad();plRender();
+}
+function plNew(ctx){
+  const now=new Date(),d0=dayStr(now),h=String(Math.min(22,now.getHours()+1)).padStart(2,"0")+":00";
+  $("#pmBox").innerHTML=plHead("＋ Voy a volar")+`
+  <p class="sub" style="margin:4px 0 8px">Los demás verán la zona aproximada (unos 2 km), no el sitio exacto.</p>
+  <label class="f">Zona</label><input type="text" id="nwArea" maxlength="80" value="${esc((ctx&&ctx.place)||"")}" placeholder="Ej.: Colmenar del Arroyo">
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><div style="flex:1.4"><label class="f">Día</label><input type="date" id="nwDay" value="${d0}" min="${d0}" style="background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:11px;width:100%"></div><div style="flex:1"><label class="f">Desde</label><input type="time" id="nwT" value="${h}" style="background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;padding:11px;width:100%"></div><div style="flex:1"><label class="f">Horas</label><input type="number" id="nwH" min="1" max="12" value="2"></div></div>
+  <label class="f">Mensaje (opcional)</label><input type="text" id="nwMsg" maxlength="140" placeholder="Ej.: Freestyle tranquilo, quien quiera se apunta">
+  <p class="small mute" style="margin-top:8px">Dron: ${esc(drone.name)} · como ${esc(pilot.nick)}</p>
+  <button class="btn block" id="nwOk" style="margin-top:10px">📣 Publicar aviso</button>`;
+  plBind();
+  $("#nwOk").onclick=async()=>{const c=ctx&&ctx.lat!=null?ctx:ref;if(!c){status("Busca primero un sitio en el mapa",3000);return}
+    const st=new Date($("#nwDay").value+"T"+($("#nwT").value||"10:00")),en=new Date(st.getTime()+Math.min(12,Math.max(1,+$("#nwH").value||2))*36e5);
+    try{const r=await sb.from("checkins").insert({nick:pilot.nick,drone:drone.name.slice(0,60),use:drone.use||null,msg:$("#nwMsg").value.trim().slice(0,140)||null,area:($("#nwArea").value.trim()||"zona sin nombre").slice(0,80),lat:c.lat,lon:c.lon,starts_at:st.toISOString(),ends_at:en.toISOString()});if(r.error)throw r.error;status("📣 Aviso publicado",2500);plTab="mine";await plLoad();plRender()}catch(e){status("😕 "+(e.message||"No se pudo publicar"),3500)}};
+}
+$("#pilotsBtn").onclick=()=>openPilots("near");
+// Al abrir la app, mira si tienes solicitudes nuevas (solo si ya usaste la función)
+if(SUPA.url&&pilot&&pilot.adult)setTimeout(()=>sbInit().then(plLoad).catch(()=>{}),2500);
 
 /* ===================== asistente de permisos ===================== */
 // days: antelación mínima; reply: si la autoridad contesta (si no, es solo una comunicación)
